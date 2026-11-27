@@ -93,14 +93,20 @@
       <div style="font-weight:700; font-size:16px;">作成しました</div>
       <div class="field"><div class="k">会議名</div><div class="v" id="rTitle"></div></div>
       <div class="field"><div class="k">日時</div><div class="v" id="rWhen"></div></div>
-      <div class="field"><div class="k">参加リンク</div><div class="v" id="rJoin"></div><button class="copy" onclick="copyText('rJoin', this)">コピー</button></div>
-      <div class="field"><div class="k">パスコード</div><div class="v" id="rPass"></div><button class="copy" onclick="copyText('rPass', this)">コピー</button></div>
-      <div class="field"><div class="k">開始リンク</div><div class="v" id="rStart"></div><button class="copy" onclick="copyText('rStart', this)">コピー</button></div>
-      <div class="danger-note">※開始リンクはホスト権限そのものです。相手には絶対に送らないでください。当日はこれを開くだけで会議を始められます。</div>
       <div id="rOverlap" class="warn hidden"></div>
-      <label>相手へ送る文面（そのままコピーできます）</label>
+    </div>
+
+    <div class="card hidden" id="hostCard" style="border-color:#f0c36d; background:#fffaf0;">
+      <div style="font-weight:700;">あなた専用（相手には送らないでください）</div>
+      <a id="rStartBtn" href="#" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:10px; padding:14px; font-size:16px; font-weight:700; color:#fff; background:#2d8cff; border-radius:10px; text-decoration:none;">会議を始める</a>
+      <div class="danger-note">当日はこのボタンを押すだけで、ホストとして会議を始められます（Zoomへのログイン不要）。</div>
+    </div>
+
+    <div class="card hidden" id="clientCard">
+      <div style="font-weight:700;">相手に送るもの</div>
+      <label>招待文（Zoomの標準形式・そのままコピーできます）</label>
       <textarea class="copyarea" id="rClientText" readonly></textarea>
-      <button class="copy" style="margin-top:6px;" onclick="copyText('rClientText', this)">文面をコピー</button>
+      <button class="copy" style="margin-top:6px;" onclick="copyText('rClientText', this)">招待文をコピー</button>
     </div>
   </div>
 
@@ -194,15 +200,15 @@
       var r = await apiCall('create', data);
       $('rTitle').textContent = r.title;
       $('rWhen').textContent = r.when;
-      $('rJoin').textContent = r.join_url;
-      $('rPass').textContent = r.passcode || '（なし）';
-      $('rStart').textContent = r.start_url;
+      $('rStartBtn').href = r.start_url;
       $('rClientText').value = r.clientText;
       if (r.overlap) {
         $('rOverlap').textContent = '⚠ 注意: この時間帯は別の会議と重なっています。同時には開催できません。重なっている会議: ' + r.overlap;
         $('rOverlap').classList.remove('hidden');
       } else { $('rOverlap').classList.add('hidden'); }
       $('result').classList.remove('hidden');
+      $('hostCard').classList.remove('hidden');
+      $('clientCard').classList.remove('hidden');
       $('result').scrollIntoView({ behavior: 'smooth' });
     } catch (e) {
       $('createErr').textContent = 'エラー: ' + e.message;

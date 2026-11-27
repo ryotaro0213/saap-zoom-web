@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; margin: 0; background: #f4f6fb; color: #1a2333; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 8px 0 2px; }
+  .sub { color: #5a6a85; font-size: 13px; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab { flex: 1; padding: 10px; border: 1px solid #c9d4e8; background: #fff; border-radius: 10px; font-size: 15px; cursor: pointer; }
+  .tab.active { background: #2d8cff; color: #fff; border-color: #2d8cff; font-weight: 700; }
+  .card { background: #fff; border: 1px solid #dde4f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
+  label:first-child { margin-top: 0; }
+  input, select, textarea { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #c9d4e8; border-radius: 8px; }
+  .row2 { display: flex; gap: 10px; }
+  .row2 > div { flex: 1; }
+  button.primary { width: 100%; margin-top: 16px; padding: 13px; font-size: 16px; font-weight: 700; color: #fff; background: #2d8cff; border: none; border-radius: 10px; cursor: pointer; }
+  button.primary:disabled { background: #9db9d9; }
+  .field { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .field .k { flex: 0 0 92px; font-size: 13px; color: #5a6a85; font-weight: 700; }
+  .field .v { flex: 1; word-break: break-all; font-size: 14px; background: #f4f6fb; border-radius: 6px; padding: 8px; }
+  .copy { flex: 0 0 auto; padding: 8px 12px; font-size: 13px; border: 1px solid #2d8cff; color: #2d8cff; background: #fff; border-radius: 8px; cursor: pointer; }
+  .warn { background: #fff4e0; border: 1px solid #f0c36d; border-radius: 8px; padding: 10px; font-size: 14px; margin-top: 10px; }
+  .danger-note { color: #b3261e; font-size: 12px; margin-top: 2px; }
+  .meeting { border: 1px solid #dde4f0; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .meeting .t { font-weight: 700; }
+  .meeting .d { color: #5a6a85; font-size: 13px; margin: 2px 0 8px; }
+  .meeting .ops { display: flex; gap: 8px; }
+  .meeting .ops button { flex: 1; padding: 9px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  .btn-edit { border: 1px solid #2d8cff; color: #2d8cff; background: #fff; }
+  .btn-cancel { border: 1px solid #b3261e; color: #b3261e; background: #fff; }
+  .msg { font-size: 14px; margin: 10px 0; }
+  .err { color: #b3261e; }
+  .hidden { display: none; }
+  textarea.copyarea { height: 170px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SAAP Zoomリンク発行</h1>
+  <div class="sub">Zoomへのログインは不要です。作成すると、この画面にリンクが表示されます。</div>
+
+
+  <div class="card">
+    <label>アクセスキー（合言葉）</label>
+    <input type="password" id="key" placeholder="最初に1回だけ入力してください">
+    <div class="sub" style="margin:6px 0 0;">この端末に保存され、次回から入力不要です。</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tabCreate" onclick="showTab('create')">新規作成</button>
+    <button class="tab" id="tabManage" onclick="showTab('manage')">変更・キャンセル</button>
+  </div>
+
+  <!-- 新規作成 -->
+  <div id="paneCreate">
+    <div class="card">
+      <label>あなたのメールアドレス（開始リンクの送り先）</label>
+      <input type="email" id="email" placeholder="you@example.com">
+      <label>会議の名前</label>
+      <input type="text" id="title" placeholder="例: ○○学校様 打ち合わせ">
+      <div class="row2">
+        <div><label>日付</label><input type="date" id="date"></div>
+        <div><label>開始時刻</label><input type="time" id="time"></div>
+      </div>
+      <label>所要時間</label>
+      <select id="duration">
+        <option value="30">30分</option>
+        <option value="60" selected>60分</option>
+        <option value="90">90分</option>
+        <option value="120">120分</option>
+      </select>
+      <label>相手のメールアドレス（任意・入力すると相手にも自動で送ります）</label>
+      <input type="email" id="clientEmail" placeholder="空欄なら自動送信されません">
+      <label>メモ（任意）</label>
+      <input type="text" id="note">
+      <button class="primary" id="btnCreate" onclick="doCreate()">Zoomリンクを作成</button>
+      <div class="msg err" id="createErr"></div>
+    </div>
+
+    <div class="card hidden" id="result">
+      <div style="font-weight:700; font-size:16px;">作成しました</div>
+      <div class="field"><div class="k">会議名</div><div class="v" id="rTitle"></div></div>
+      <div class="field"><div class="k">日時</div><div class="v" id="rWhen"></div></div>
+      <div class="field"><div class="k">参加リンク</div><div class="v" id="rJoin"></div><button class="copy" onclick="copyText('rJoin', this)">コピー</button></div>
+      <div class="field"><div class="k">パスコード</div><div class="v" id="rPass"></div><button class="copy" onclick="copyText('rPass', this)">コピー</button></div>
+      <div class="field"><div class="k">開始リンク</div><div class="v" id="rStart"></div><button class="copy" onclick="copyText('rStart', this)">コピー</button></div>
+      <div class="danger-note">※開始リンクはホスト権限そのものです。相手には絶対に送らないでください。当日はこれを開くだけで会議を始められます。</div>
+      <div id="rOverlap" class="warn hidden"></div>
+      <label>相手へ送る文面（そのままコピーできます）</label>
+      <textarea class="copyarea" id="rClientText" readonly></textarea>
+      <button class="copy" style="margin-top:6px;" onclick="copyText('rClientText', this)">文面をコピー</button>
+    </div>
+  </div>
+
+  <!-- 変更・キャンセル -->
+  <div id="paneManage" class="hidden">
+    <div class="card">
+      <label>あなたのメールアドレス</label>
+      <input type="email" id="email2" placeholder="you@example.com">
+      <button class="primary" onclick="loadMine()">自分の会議を読み込む</button>
+      <div class="msg err" id="manageErr"></div>
+      <div class="msg" id="manageMsg"></div>
+      <div id="list" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var API_URL = 'https://script.google.com/macros/s/AKfycbxJRAieNX3X2fuWZG-TJAis36uvq-h85n39nrUPJkFQmtsGUK39lIlT5FSRF913Kiq-kg/exec';
+
+  function $(id) { return document.getElementById(id); }
+
+  $('key').value = localStorage.getItem('saapZoomKey') || '';
+  $('key').addEventListener('change', function () {
+    localStorage.setItem('saapZoomKey', $('key').value.trim());
+  });
+
+  ['email', 'email2'].forEach(function (id) {
+    $(id).value = localStorage.getItem('saapZoomEmail') || '';
+    $(id).addEventListener('change', function () {
+      localStorage.setItem('saapZoomEmail', $(id).value);
+      $('email').value = $(id).value; $('email2').value = $(id).value;
+    });
+  });
+  $('date').value = new Date().toLocaleDateString('sv-SE');
+
+  function getKey() { return ($('key').value || '').trim(); }
+
+  async function apiCall(action, data) {
+    if (!getKey()) throw new Error('アクセスキー（合言葉）を入力してください');
+    var body = Object.assign({ action: action, key: getKey() }, data || {});
+    var res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+    var j = await res.json();
+    if (!j.ok) throw new Error(j.error || '不明なエラー');
+    localStorage.setItem('saapZoomKey', getKey());
+    return j.result;
+  }
+
+  function showTab(which) {
+    $('paneCreate').classList.toggle('hidden', which !== 'create');
+    $('paneManage').classList.toggle('hidden', which !== 'manage');
+    $('tabCreate').classList.toggle('active', which === 'create');
+    $('tabManage').classList.toggle('active', which === 'manage');
+  }
+
+  function copyText(id, btn) {
+    var el = $(id);
+    var text = (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') ? el.value : el.textContent;
+    function done() { var o = btn.textContent; btn.textContent = 'コピー済み'; setTimeout(function () { btn.textContent = o; }, 1500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); done();
+    }
+  }
+
+  async function doCreate() {
+    $('createErr').textContent = '';
+    var data = {
+      email: $('email').value.trim(),
+      title: $('title').value.trim(),
+      date: $('date').value,
+      time: $('time').value,
+      duration: $('duration').value,
+      clientEmail: $('clientEmail').value.trim(),
+      note: $('note').value.trim()
+    };
+    if (!data.email) { $('createErr').textContent = 'あなたのメールアドレスを入力してください'; return; }
+    if (!data.title) { $('createErr').textContent = '会議の名前を入力してください'; return; }
+    if (!data.date || !data.time) { $('createErr').textContent = '日付と開始時刻を入力してください'; return; }
+    localStorage.setItem('saapZoomEmail', data.email);
+    $('btnCreate').disabled = true; $('btnCreate').textContent = '作成中…';
+    try {
+      var r = await apiCall('create', data);
+      $('rTitle').textContent = r.title;
+      $('rWhen').textContent = r.when;
+      $('rJoin').textContent = r.join_url;
+      $('rPass').textContent = r.passcode || '（なし）';
+      $('rStart').textContent = r.start_url;
+      $('rClientText').value = r.clientText;
+      if (r.overlap) {
+        $('rOverlap').textContent = '⚠ 注意: この時間帯は別の会議と重なっています。同時には開催できません。重なっている会議: ' + r.overlap;
+        $('rOverlap').classList.remove('hidden');
+      } else { $('rOverlap').classList.add('hidden'); }
+      $('result').classList.remove('hidden');
+      $('result').scrollIntoView({ behavior: 'smooth' });
+    } catch (e) {
+      $('createErr').textContent = 'エラー: ' + e.message;
+    }
+    $('btnCreate').disabled = false; $('btnCreate').textContent = 'Zoomリンクを作成';
+  }
+
+  async function loadMine() {
+    $('manageErr').textContent = ''; $('manageMsg').textContent = '';
+    var email = $('email2').value.trim();
+    if (!email) { $('manageErr').textContent = 'メールアドレスを入力してください'; return; }
+    localStorage.setItem('saapZoomEmail', email);
+    $('manageMsg').textContent = '読み込み中…';
+    try {
+      var items = await apiCall('list', { email: email });
+      $('manageMsg').textContent = items.length ? '' : '今後の会議はありません。';
+      var html = '';
+      items.forEach(function (m, i) {
+        html += '<div class="meeting">' +
+          '<div class="t">' + escapeHtml(m.title) + '</div>' +
+          '<div class="d">' + escapeHtml(m.startStr) + ' 〜 ' + escapeHtml(m.endStr) + '</div>' +
+          '<div class="ops">' +
+          '<button class="btn-edit" onclick="toggleEdit(' + i + ')">日時を変更</button>' +
+          '<button class="btn-cancel" onclick="doCancel(\'' + m.id + '\', ' + i + ')">キャンセル</button>' +
+          '</div>' +
+          '<div id="edit' + i + '" class="hidden">' +
+          '<div class="row2"><div><label>新しい日付</label><input type="date" id="nd' + i + '"></div>' +
+          '<div><label>新しい開始時刻</label><input type="time" id="nt' + i + '"></div></div>' +
+          '<label>所要時間</label><select id="ndu' + i + '">' +
+          '<option value="30">30分</option><option value="60" selected>60分</option>' +
+          '<option value="90">90分</option><option value="120">120分</option></select>' +
+          '<button class="primary" onclick="doReschedule(\'' + m.id + '\', ' + i + ')">この内容で変更する</button>' +
+          '</div></div>';
+      });
+      $('list').innerHTML = html;
+    } catch (e) {
+      $('manageErr').textContent = 'エラー: ' + e.message; $('manageMsg').textContent = '';
+    }
+  }
+
+  function toggleEdit(i) { $('edit' + i).classList.toggle('hidden'); }
+
+  async function doReschedule(id, i) {
+    var data = {
+      id: id, email: $('email2').value.trim(),
+      date: $('nd' + i).value, time: $('nt' + i).value, duration: $('ndu' + i).value
+    };
+    if (!data.date || !data.time) { $('manageErr').textContent = '新しい日付と時刻を入力してください'; return; }
+    $('manageErr').textContent = ''; $('manageMsg').textContent = '変更中…';
+    try {
+      var r = await apiCall('reschedule', data);
+      $('manageMsg').textContent = '変更しました: ' + r.title + ' → ' + r.when +
+        (r.overlap ? '（⚠ 別の会議と重なっています: ' + r.overlap + '）' : '') +
+        '。参加リンクは変わりません。相手には新しい日時を連絡してください。';
+      loadMine();
+    } catch (e) {
+      $('manageErr').textContent = 'エラー: ' + e.message; $('manageMsg').textContent = '';
+    }
+  }
+
+  async function doCancel(id, i) {
+    if (!confirm('この会議をキャンセルします。よろしいですか？')) return;
+    $('manageErr').textContent = ''; $('manageMsg').textContent = 'キャンセル中…';
+    try {
+      var r = await apiCall('cancel', { id: id, email: $('email2').value.trim() });
+      $('manageMsg').textContent = 'キャンセルしました: ' + r.title;
+      loadMine();
+    } catch (e) {
+      $('manageErr').textContent = 'エラー: ' + e.message; $('manageMsg').textContent = '';
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+</script>
+</body>
+</html>

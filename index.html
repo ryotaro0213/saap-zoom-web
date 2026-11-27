@@ -113,6 +113,7 @@
   var API_URL = 'https://script.google.com/macros/s/AKfycbxJRAieNX3X2fuWZG-TJAis36uvq-h85n39nrUPJkFQmtsGUK39lIlT5FSRF913Kiq-kg/exec';
 
   function $(id) { return document.getElementById(id); }
+  var pendingMsg = '';
 
   $('key').value = localStorage.getItem('saapZoomKey') || '';
   $('key').addEventListener('change', function () {
@@ -209,7 +210,7 @@
     $('manageMsg').textContent = '読み込み中…';
     try {
       var items = await apiCall('list', { email: email });
-      $('manageMsg').textContent = items.length ? '' : '今後の会議はありません。';
+      $('manageMsg').textContent = pendingMsg || (items.length ? '' : '今後の会議はありません。'); pendingMsg = '';
       var html = '';
       items.forEach(function (m, i) {
         html += '<div class="meeting">' +
@@ -245,7 +246,7 @@
     $('manageErr').textContent = ''; $('manageMsg').textContent = '変更中…';
     try {
       var r = await apiCall('reschedule', data);
-      $('manageMsg').textContent = '変更しました: ' + r.title + ' → ' + r.when +
+      pendingMsg = '変更しました: ' + r.title + ' → ' + r.when +
         (r.overlap ? '（⚠ 別の会議と重なっています: ' + r.overlap + '）' : '') +
         '。参加リンクは変わりません。相手には新しい日時を連絡してください。';
       loadMine();
@@ -259,7 +260,7 @@
     $('manageErr').textContent = ''; $('manageMsg').textContent = 'キャンセル中…';
     try {
       var r = await apiCall('cancel', { id: id, email: $('email2').value.trim() });
-      $('manageMsg').textContent = 'キャンセルしました: ' + r.title;
+      pendingMsg = 'キャンセルしました: ' + r.title;
       loadMine();
     } catch (e) {
       $('manageErr').textContent = 'エラー: ' + e.message; $('manageMsg').textContent = '';

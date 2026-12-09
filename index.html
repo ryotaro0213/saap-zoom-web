@@ -64,7 +64,7 @@
       <input type="text" id="title" placeholder="例: ○○学校様 打ち合わせ">
       <div class="row2">
         <div><label>日付</label><input type="date" id="date"></div>
-        <div><label>開始時刻</label><input type="time" id="time"></div>
+        <div><label>開始時刻</label><input type="time" id="time" step="600"></div>
       </div>
       <label>所要時間</label>
       <select id="duration">
@@ -236,7 +236,7 @@
           '</div>' +
           '<div id="edit' + i + '" class="hidden">' +
           '<div class="row2"><div><label>新しい日付</label><input type="date" id="nd' + i + '"></div>' +
-          '<div><label>新しい開始時刻</label><input type="time" id="nt' + i + '"></div></div>' +
+          '<div><label>新しい開始時刻</label><input type="time" step="600" id="nt' + i + '"></div></div>' +
           '<label>所要時間</label><select id="ndu' + i + '">' +
           '<option value="15">15分</option><option value="30">30分</option><option value="45">45分</option><option value="60" selected>60分</option><option value="75">75分</option><option value="90">90分</option><option value="105">105分</option><option value="120">120分</option><option value="135">135分</option><option value="150">150分</option><option value="165">165分</option><option value="180">180分</option></select>' +
           '<button class="primary" onclick="doReschedule(\'' + m.id + '\', ' + i + ')">この内容で変更する</button>' +

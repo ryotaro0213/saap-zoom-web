@@ -66,6 +66,7 @@
         <div><label>日付</label><input type="date" id="date"></div>
         <div><label>開始時刻</label><input type="time" id="time" step="600"></div>
       </div>
+      <div class="sub" id="busyInfo" style="margin:4px 0 0;"></div>
       <label>所要時間</label>
       <select id="duration">
         <option value="15">15分</option>
@@ -159,6 +160,22 @@
     return j.result;
   }
 
+  async function loadBusy() {
+    var el = $('busyInfo');
+    var d = $('date').value;
+    if (!d) { el.textContent = ''; return; }
+    if (!getKey()) { el.textContent = 'アクセスキーを入力すると、この日の発行済み時間帯が表示されます'; return; }
+    el.textContent = 'この日の発行済み時間帯を確認中…';
+    try {
+      var slots = await apiCall('busy', { date: d });
+      el.textContent = slots.length
+        ? 'この日の発行済み: ' + slots.map(function (s) { return s.start + '〜' + s.end; }).join('、')
+        : 'この日はまだ何も発行されていません';
+    } catch (e) { el.textContent = ''; }
+  }
+  $('date').addEventListener('change', loadBusy);
+  loadBusy();
+
   function showTab(which) {
     $('paneCreate').classList.toggle('hidden', which !== 'create');
     $('paneManage').classList.toggle('hidden', which !== 'manage');
@@ -210,6 +227,7 @@
       $('hostCard').classList.remove('hidden');
       $('clientCard').classList.remove('hidden');
       $('result').scrollIntoView({ behavior: 'smooth' });
+      loadBusy();
     } catch (e) {
       $('createErr').textContent = 'エラー: ' + e.message;
     }

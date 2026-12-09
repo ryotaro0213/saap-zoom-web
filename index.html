@@ -36,6 +36,17 @@
   .err { color: #b3261e; }
   .hidden { display: none; }
   textarea.copyarea { height: 170px; font-size: 13px; }
+  .create-flex { display: flex; gap: 12px; align-items: flex-start; }
+  .create-flex .form-col { flex: 1; min-width: 0; }
+  .tl-panel { flex: 0 0 168px; background: #fff; border: 1px solid #dde4f0; border-radius: 12px; padding: 10px; box-sizing: border-box; }
+  .tl-title { font-size: 13px; font-weight: 700; }
+  .tl-status { font-size: 12px; color: #5a6a85; margin: 2px 0 6px; }
+  .tl-body { position: relative; }
+  .tl-hour { position: relative; border-top: 1px solid #eef1f7; box-sizing: border-box; }
+  .tl-hour span { position: absolute; top: -7px; left: 0; font-size: 10px; color: #8a97ad; background: #fff; padding-right: 4px; }
+  .tl-booked { position: absolute; left: 34px; right: 2px; background: #ffe1de; border: 1px solid #f0a49e; color: #8c2f28; border-radius: 6px; font-size: 11px; padding: 2px 4px; box-sizing: border-box; overflow: hidden; }
+  .tl-now { position: absolute; left: 30px; right: 0; border-top: 2px solid #2d8cff; }
+  @media (max-width: 620px) { .create-flex { flex-direction: column; } .tl-panel { flex: none; width: 100%; } }
 </style>
 </head>
 <body>
@@ -57,6 +68,8 @@
 
   <!-- 新規作成 -->
   <div id="paneCreate">
+   <div class="create-flex">
+    <div class="form-col">
     <div class="card">
       <label>あなたのメールアドレス（開始リンクの送り先）</label>
       <input type="email" id="email" placeholder="you@example.com">
@@ -66,7 +79,6 @@
         <div><label>日付</label><input type="date" id="date"></div>
         <div><label>開始時刻</label><input type="time" id="time" step="600"></div>
       </div>
-      <div class="sub" id="busyInfo" style="margin:4px 0 0;"></div>
       <label>所要時間</label>
       <select id="duration">
         <option value="15">15分</option>
@@ -88,6 +100,14 @@
       <input type="text" id="note">
       <button class="primary" id="btnCreate" onclick="doCreate()">Zoomリンクを作成</button>
       <div class="msg err" id="createErr"></div>
+    </div>
+
+    </div>
+    <div class="tl-panel" id="tlPanel">
+      <div class="tl-title" id="tlTitle">発行済み時間帯</div>
+      <div class="tl-status" id="busyInfo"></div>
+      <div class="tl-body" id="tlBody"></div>
+    </div>
     </div>
 
     <div class="card hidden" id="result">
@@ -160,17 +180,61 @@
     return j.result;
   }
 
+  function renderBusy(slots, dateStr) {
+    var body = $('tlBody');
+    body.innerHTML = '';
+    var H = 34;
+    function mins(t) { var p = t.split(':'); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
+    var startH = 8, endH = 22;
+    slots.forEach(function (s) {
+      var sm = mins(s.start), em = mins(s.end);
+      if (em <= sm) em = 1440;
+      if (Math.floor(sm / 60) < startH) startH = Math.floor(sm / 60);
+      if (Math.ceil(em / 60) > endH) endH = Math.ceil(em / 60);
+    });
+    body.style.height = ((endH - startH) * H) + 'px';
+    for (var h = startH; h < endH; h++) {
+      var row = document.createElement('div');
+      row.className = 'tl-hour';
+      row.style.height = H + 'px';
+      row.innerHTML = '<span>' + h + ':00</span>';
+      body.appendChild(row);
+    }
+    slots.forEach(function (s) {
+      var sm = mins(s.start), em = mins(s.end);
+      if (em <= sm) em = 1440;
+      var b = document.createElement('div');
+      b.className = 'tl-booked';
+      b.style.top = ((sm - startH * 60) / 60 * H) + 'px';
+      b.style.height = Math.max((em - sm) / 60 * H, 16) + 'px';
+      b.textContent = s.start + '〜' + s.end;
+      body.appendChild(b);
+    });
+    var today = new Date().toLocaleDateString('sv-SE');
+    if (dateStr === today) {
+      var now = new Date();
+      var nm = now.getHours() * 60 + now.getMinutes();
+      if (nm >= startH * 60 && nm <= endH * 60) {
+        var line = document.createElement('div');
+        line.className = 'tl-now';
+        line.style.top = ((nm - startH * 60) / 60 * H) + 'px';
+        body.appendChild(line);
+      }
+    }
+  }
+
   async function loadBusy() {
     var el = $('busyInfo');
     var d = $('date').value;
-    if (!d) { el.textContent = ''; return; }
-    if (!getKey()) { el.textContent = 'アクセスキーを入力すると、この日の発行済み時間帯が表示されます'; return; }
-    el.textContent = 'この日の発行済み時間帯を確認中…';
+    if (!d) { el.textContent = ''; $('tlBody').innerHTML = ''; return; }
+    var dd = new Date(d + 'T00:00:00');
+    $('tlTitle').textContent = (dd.getMonth() + 1) + '月' + dd.getDate() + '日の発行済み';
+    if (!getKey()) { el.textContent = 'アクセスキー入力後に表示されます'; $('tlBody').innerHTML = ''; return; }
+    el.textContent = '確認中…';
     try {
       var slots = await apiCall('busy', { date: d });
-      el.textContent = slots.length
-        ? 'この日の発行済み: ' + slots.map(function (s) { return s.start + '〜' + s.end; }).join('、')
-        : 'この日はまだ何も発行されていません';
+      el.textContent = slots.length ? slots.length + '件の発行があります' : 'この日はまだ何も発行されていません';
+      renderBusy(slots, d);
     } catch (e) { el.textContent = ''; }
   }
   $('date').addEventListener('change', loadBusy);
